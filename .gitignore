@@ -1,0 +1,34 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Copied from node_modules by `npm run setup`
+public/mediapipe
+# Optional 30 MB model, fetched by `npm run model:heavy`
+public/models/pose_landmarker_heavy.task
+# Never commit training clips
+*.mp4
+*.mov
+*.webm
+*.m4v

@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/saira/wdth.css';
+
+/* Dragon's Club tokens. Use these names; never raw colours or Tailwind's default palette. */
+@theme {
+  --color-*: initial;
+  --color-obsidian: #06090f;
+  --color-panel: #0d131f;
+  --color-line: #1e2d45;
+  --color-ice: #38bdf8;
+  --color-glow: #7dd3fc;
+  --color-tint: rgba(56, 189, 248, 0.14);
+  --color-white: #f8fafc;
+  --color-label: #cbd5e1;
+  --color-quiet: #8fa3bf;
+  --color-fault: #fba74a;
+  --color-coral: #fb7185;
+  --font-sans: 'Saira Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-obsidian);
+    color: var(--color-label);
+  }
+  body {
+    font-variant-numeric: tabular-nums;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button,
+  select,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-glow);
+    outline-offset: 2px;
+  }
+}
+
+@utility wide {
+  font-stretch: 118%;
+}
+@utility narrow {
+  font-stretch: 82%;
+}
+
+@utility btn {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 4px;
+  padding: 0 1.1rem;
+  font-weight: 600;
+  transition: background-color 120ms;
+  &:disabled {
+    opacity: 0.45;
+  }
+}
+@utility btn-primary {
+  background: var(--color-ice);
+  color: var(--color-obsidian);
+  &:hover:not(:disabled) {
+    background: var(--color-glow);
+  }
+}
+@utility btn-quiet {
+  border: 1px solid var(--color-line);
+  color: var(--color-white);
+  &:hover:not(:disabled) {
+    background: var(--color-tint);
+  }
+}
+@utility field {
+  min-height: 2.75rem;
+  width: 100%;
+  border-radius: 4px;
+  border: 1px solid var(--color-line);
+  background: var(--color-obsidian);
+  padding: 0 0.75rem;
+  color: var(--color-white);
+  font-weight: 500;
+  &::placeholder {
+    color: var(--color-quiet);
+  }
+}
