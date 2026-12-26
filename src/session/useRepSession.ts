@@ -21,9 +21,33 @@ const LIVE_ANALYSIS_MS = 200
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError'
 
+/** A big clip can still be opening when Analyze is pressed. */
+function metadataLoaded(video: HTMLVideoElement, signal: AbortSignal): Promise<void> {
+  if (video.readyState >= HTMLMediaElement.HAVE_METADATA) return Promise.resolve()
+  return new Promise((resolve, reject) => {
+    const done = new AbortController()
+    const settle = (finish: () => void) => () => {
+      done.abort()
+      finish()
+    }
+    const once = { signal: done.signal }
+    video.addEventListener('loadedmetadata', settle(resolve), once)
+    video.addEventListener('error', settle(() => reject(new Error('The video could not be opened.'))), once)
+    signal.addEventListener('abort', settle(() => reject(new DOMException('Stopped', 'AbortError'))), once)
+  })
+}
+
 /** Owns one clip from upload to report. Nothing here is written to disk or sent anywhere. */
-export function useRepSession(exercise: ExerciseId, heightCm: number | null, model: ModelId) {
+export function useRepSession(
+  exercise: ExerciseId, heightCm: number | null, model: ModelId,
+  /** Called with the finished track just before it is scored, so the exercise can still be corrected. */
+  onTracked: (frames: PoseFrame[]) => void,
+) {
   const videoRef = useRef<HTMLVideoElement>(null)
+  const onTrackedRef = useRef(onTracked)
+  useEffect(() => {
+    onTrackedRef.current = onTracked
+  })
   const engineRef = useRef<PoseEngine | null>(null)
   const urlRef = useRef<string | null>(null)
   const jobRef = useRef<AbortController | null>(null)
@@ -113,6 +137,7 @@ export function useRepSession(exercise: ExerciseId, heightCm: number | null, mod
         engineRef.current = engine
       }
       const engine = engineRef.current
+      await metadataLoaded(video, job.signal)
       if (!video.videoWidth) throw new Error('The video has no picture to analyse.')
       setVideoHeight(video.videoHeight)
       setStatus('analyzing')
@@ -146,7 +171,9 @@ export function useRepSession(exercise: ExerciseId, heightCm: number | null, mod
         setError('No person was found in this clip. Check that your whole body is in shot and well lit.')
         return
       }
-      setFrames(smoothClip(unsmoothed)) // the effect below captures keyframes, then marks the session done
+      const smooth = smoothClip(unsmoothed)
+      onTrackedRef.current(smooth)
+      setFrames(smooth) // the effect below captures keyframes, then marks the session done
       setStatus('capturing')
     } catch (cause) {
       if (isAbort(cause)) return

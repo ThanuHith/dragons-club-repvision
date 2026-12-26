@@ -25,9 +25,10 @@
 
 ## Architecture
 - `src/vision/` pose engine, smoothing, height calibration, frame loop. No scoring here.
-- `src/hud/exerciseRules.ts` all 18 exercises as data: signal, checks, weights, cues, live readings, gates, camera advice. Tune here only. **To add an exercise, add one entry here** plus a clean-rep pose in `tests/exercises.test.ts`; nothing else should need to know its name.
+- `src/hud/exerciseRules.ts` all 18 exercises as data: signal, checks, weights, cues, live readings, gates, camera advice. Tune here only. **To add an exercise, add one entry here** (with its `looks`) plus a clean-rep pose in `tests/cleanReps.ts`; nothing else should need to know its name.
 - `src/hud/quantities.ts` everything that can be measured on a body in one frame. Add new measurements here.
 - `src/hud/analyzer.ts` pure function: pose frames in, reps out. Used live and for the final result.
+- `src/hud/recognize.ts` works out which exercise a clip really shows, from each exercise's `looks` in `exerciseRules.ts`. If the choice is clearly wrong, the app switches to the right one and says so (`components/RecognitionNote.tsx`).
 - `src/hud/live.ts` everything true at one moment (`momentAt`). Overlay, panel and exported video all draw from it.
 - `src/art/dragon.ts` the dragon, for page, video and PDF. `src/hud/hudRenderer.ts` body overlay. `src/hud/telemetryPanel.ts` the panel. `src/hud/insights.ts` whole-set findings.
 - `src/export/reelVideo.ts` 1080x1920 MP4 with overlay (WebCodecs through `mediabunny`, on-device). `src/hud/keyframes.ts` rep snapshots.
@@ -45,7 +46,8 @@
 
 - When hands or feet are fixed (pull-up, push-up, dip, squat, lunge, deadlift), measure body height against a steady contact point (`contactHeights`), never per-frame wrists or ankles. This also makes those lifts work from any angle.
 - Lifts that go down first set `lowersFirst`. `rep.lift` and `rep.lower` always mean lifting and lowering, whatever the order.
-- Gates tell look-alike exercises apart (squat/lunge, pull-up/pulldown). `suggestExercises` relies on them, so every exercise needs them.
+- Gates tell look-alike exercises apart (squat/lunge, pull-up/pulldown). Recognition builds on them, so every exercise needs them.
+- Recognition: never switch on a close call. The person's own choice wins between lookalikes (row/barbell row, curl/pushdown, press/pulldown, squat/lunge from the front, deadlift/Romanian deadlift), and always wins once they overrule a switch. `looks` ranges are wide because bad form is still the same exercise. Run `tests/recognize.test.ts` after any change: it tries every wrong pick on every clip.
 - Never claim to detect a rounded back or knee cave: use `blindSpot` to say so.
 - `tests/fixtures/` holds joint positions from openly licensed clips with hand-checked rep counts. Those counts must never change.
 - The weight itself is not detected. Labels say "Hand", not "Dumbbell".

@@ -83,6 +83,17 @@ export interface Gate {
   reason: string
 }
 
+/** Things measured across a whole rep, for telling exercises apart. % of torso, upward is positive. */
+export type Motion = 'shoulderRise' | 'hipRise' | 'handRise' | 'footRise' | 'otherHandRise'
+
+/**
+ * One thing that is true of an exercise however well or badly it is done: a posture at the start or
+ * turning point, or how far a body part travels between them. Used only to recognise the exercise.
+ */
+export type Trait =
+  | { at: 'start' | 'turn'; of: Quantity; from: number; to: number; not?: 'front'; weight?: number }
+  | { at: 'rep'; of: Motion; from: number; to: number; not?: 'front'; weight?: number }
+
 export interface ExerciseRules {
   id: ExerciseId
   name: string
@@ -113,6 +124,8 @@ export interface ExerciseRules {
   criteria: Partial<Record<Criterion, CriterionRule>>
   live: LiveRule[]
   gates: Gate[]
+  /** What tells this exercise apart. Wide ranges on purpose: bad form is still the same exercise. */
+  looks: Trait[]
   views: Array<'side' | 'front' | 'angled'>
   viewHint: string
   checklist: string[]
@@ -203,6 +216,13 @@ const legsStill: Gate = {
   reason: 'Legs were bending, so not this exercise',
 }
 
+const start = (of: Quantity, from: number, to: number, more: { not?: 'front'; weight?: number } = {}): Trait => ({ at: 'start', of, from, to, ...more })
+const turn = (of: Quantity, from: number, to: number, more: { not?: 'front'; weight?: number } = {}): Trait => ({ at: 'turn', of, from, to, ...more })
+const moves = (of: Motion, from: number, to: number, more: { not?: 'front'; weight?: number } = {}): Trait => ({ at: 'rep', of, from, to, ...more })
+/** From the front a plank or hinge can read as upright, so lean only counts from other views. */
+const sideOnly = { not: 'front' } as const
+const bodyStill = [moves('shoulderRise', -15, 18), moves('hipRise', -15, 15)]
+
 const ELBOW: LiveRule = { label: 'Elbow', show: { now: 'elbow' }, at: 'elbow' }
 const KNEE: LiveRule = { label: 'Knee', show: { now: 'knee' }, at: 'knee' }
 const HIP: LiveRule = { label: 'Hip', show: { now: 'hip' }, at: 'hip' }
@@ -218,6 +238,11 @@ const HIP_LIFT = { limb: 'leg', arc: ['shoulder', 'hip', 'knee'] } as const
 const HAND = { part: 'hand', name: 'Hand' } as const
 
 // ---------------------------------------------------------------- the exercises
+
+const rowLooks: Trait[] = [
+  start('leanSize', 35, 100), start('elbow', 125, 180), turn('elbow', 40, 130), start('handAboveShoulder', -160, -85),
+  turn('handAboveShoulder', -100, -20), moves('handRise', 25, 135), moves('shoulderRise', -12, 45), moves('hipRise', -15, 15),
+]
 
 const bentOverRow = {
   group: 'Pull',
@@ -299,6 +324,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Bar height', show: 'travel' },
     ],
     gates: [lyingOrPlank, { ok: ({ start }) => seenAnd(start.handAboveShoulder, (v) => v > 30), reason: 'Arms not pressed up at the start' }],
+    looks: [
+      start('leanSize', 55, 100, sideOnly), start('elbow', 125, 180), start('handAboveShoulder', 45, 135),
+      turn('handAboveShoulder', -20, 65), moves('handRise', -115, -25), ...bodyStill,
+    ],
     views: ['side', 'angled'],
     viewHint: 'Film the bench from the side, level with the bar.',
     checklist: ['Side view, level with the bench', 'Plates must not hide your elbow, so a slight angle helps', 'Phone still, whole body in shot'],
@@ -346,6 +375,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { ok: ({ middle, view }) => seenAnd(middle.leanSize, (v) => v >= 50) || (view !== 'side' && (middle.handAboveFoot ?? 0) < 35), reason: lyingOrPlank.reason },
       { ok: ({ turn }) => seenAnd(turn.elbow, (v) => v < 145), reason: 'Arms stayed straight' },
     ],
+    looks: [
+      start('leanSize', 55, 100, sideOnly), start('elbow', 125, 180), start('handAboveShoulder', -350, -50),
+      start('handAboveFoot', -70, 30), moves('handRise', -12, 12), moves('shoulderRise', -270, -20), turn('elbow', 20, 130),
+    ],
     views: ['side', 'angled'],
     viewHint: 'Film push-ups from the side, near floor level.',
     checklist: ['Side view, phone low near the floor', 'Head to feet in shot', 'Hands visible for the whole set'],
@@ -389,6 +422,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hand lift', show: 'travel' },
     ],
     gates: [upright(35), hipsStay, legsStill, { ok: ({ turn }) => seenAnd(turn.handAboveShoulder, (v) => v > 45), reason: 'Hands never went overhead' }],
+    looks: [
+      start('leanSize', 0, 35, sideOnly), start('elbow', 30, 115), start('handAboveShoulder', -25, 60),
+      turn('handAboveShoulder', 65, 135), moves('handRise', 35, 130), ...bodyStill,
+    ],
     views: ['front', 'side', 'angled'],
     viewHint: 'Front or side both work for shoulder press.',
     checklist: ['Front view shows both arms, side view shows leaning back', 'Leave space above your head for your hands', 'Phone still, at about chest height', SCALE_TIP],
@@ -437,6 +474,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       legsStill,
       { ok: ({ start }) => seenAnd(start.handAboveShoulder, (v) => v < 0), reason: 'Hands not down at the start' },
       { ok: ({ turn }) => seenAnd(turn.elbow, (v) => v > 95) && seenAnd(turn.handAboveShoulder, (v) => v < 60), reason: 'More like a press than a raise' },
+    ],
+    looks: [
+      start('elbow', 120, 180), start('armRaise', 0, 45), turn('armRaise', 60, 125), turn('elbow', 110, 180), start('handAboveShoulder', -130, -70),
+      turn('handAboveShoulder', -40, 55), moves('handRise', 50, 175), ...bodyStill,
     ],
     views: ['front', 'angled'],
     viewHint: 'Film lateral raises from the front.',
@@ -488,6 +529,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       legsStill,
       { ok: ({ start, turn }) => seenAnd(start.handAboveShoulder, (v) => v < 15) && seenAnd(turn.handAboveShoulder, (v) => v < -40), reason: 'Hands too high for a pushdown' },
     ],
+    looks: [
+      start('leanSize', 0, 40, sideOnly), start('elbow', 55, 115), turn('elbow', 140, 180), start('armRaise', 0, 50),
+      start('handAboveShoulder', -85, -20), turn('handAboveShoulder', -130, -75), moves('handRise', -110, -25), ...bodyStill,
+    ],
     views: ['side', 'angled'],
     viewHint: 'Film pushdowns from the side.',
     checklist: ['Side view, near arm facing the camera', 'Shoulder, elbow, wrist and hip in shot', 'Phone still, at about elbow height'],
@@ -525,6 +570,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Body height', show: 'travel', at: 'mover' },
     ],
     gates: [upright(50), { ok: ({ start }) => seenAnd(start.handAboveShoulder, (v) => v < -60) && seenAnd(start.elbow, (v) => v > 130), reason: 'Not supported on straight arms at the start' }, { ok: ({ middle }) => seenAnd(middle.handAboveFoot, (v) => v > 35), reason: 'Hands at floor level, more like a push-up' }, { ok: ({ turn }) => seenAnd(turn.elbow, (v) => v < 140), reason: 'Arms stayed straight' }],
+    looks: [
+      start('leanSize', 0, 45, sideOnly), start('elbow', 130, 180), start('handAboveShoulder', -125, -70), turn('elbow', 30, 125),
+      moves('handRise', -12, 12), moves('shoulderRise', -95, -20), moves('hipRise', -95, -15), start('handAboveFoot', 50, 200), turn('footSplit', 0, 70),
+    ],
     views: ['side', 'angled'],
     viewHint: 'Film dips from the side.',
     checklist: ['Side view, hands and shoulders always in shot', 'Phone still, at about hip height', SCALE_TIP],
@@ -571,6 +620,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Body above hang', show: 'travel' },
     ],
     gates: [handsOverhead],
+    looks: [
+      start('handAboveShoulder', 50, 135), turn('handAboveShoulder', 5, 68), turn('elbow', 20, 120),
+      moves('shoulderRise', 28, 115), moves('hipRise', 25, 115), moves('handRise', -12, 12),
+    ],
     views: ['front', 'angled'],
     viewHint: 'Film pull-ups straight on, from the front or behind.',
     checklist: ['Straight-on view, front or back', 'Hands and hips in shot for the whole rep', 'Phone still, at about chest height', SCALE_TIP],
@@ -612,6 +665,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hand above shoulder', show: { length: 'handAboveShoulder' }, at: 'mover' },
     ],
     gates: [upright(45), handsOverhead, hipsStay],
+    looks: [
+      start('leanSize', 0, 45, sideOnly), start('handAboveShoulder', 60, 135), start('elbow', 120, 180), turn('handAboveShoulder', -20, 65),
+      turn('elbow', 25, 115), moves('handRise', -125, -35), moves('shoulderRise', -30, 12), moves('hipRise', -15, 15), start('hip', 60, 150, { weight: 0.5 }),
+    ],
     views: ['front', 'side', 'angled'],
     viewHint: 'Film pulldowns from behind or from the side.',
     checklist: ['From behind or from the side', 'Hands in shot at the very top', 'Hips in shot too', 'Phone still, at about shoulder height'],
@@ -621,12 +678,14 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
     id: 'row',
     name: 'Dumbbell Row',
     singleSided: 'arm',
+    looks: [...rowLooks, moves('otherHandRise', -20, 20, { weight: 0.6 })],
     checklist: ['Side view, working arm nearest the camera', 'Shoulder, elbow, wrist and hip always in shot', 'Phone still, at about hip height', 'Knees and ankles in shot too, to set the scale'],
   } as ExerciseRules,
   barbellrow: {
     ...bentOverRow,
     id: 'barbellrow',
     name: 'Barbell Row',
+    looks: [...rowLooks, moves('otherHandRise', 25, 135, { weight: 0.6 })],
     checklist: ['Side view, just in front of the plates so they don’t hide your arm', 'Shoulder, elbow, wrist and hip always in shot', 'Phone still, at about hip height', SCALE_TIP],
     blindSpot: 'A skeleton has no spine, so a rounded back can’t be detected. Check that yourself on the replay.',
   } as ExerciseRules,
@@ -669,6 +728,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       upright(45),
       legsStill,
       { ok: ({ start }) => seenAnd(start.handAboveShoulder, (v) => v < 10 && v > -85) && seenAnd(start.armRaise, (v) => v > 28), reason: 'Arms not reaching forward at the start' },
+    ],
+    looks: [
+      start('leanSize', 0, 35), start('armRaise', 45, 115), start('elbow', 130, 180), turn('armRaise', 0, 50), turn('elbow', 35, 115),
+      start('hip', 60, 130), moves('handRise', -50, 30), ...bodyStill,
     ],
     views: ['side'],
     viewHint: 'Film cable rows from the side.',
@@ -718,6 +781,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hand vs shoulder', show: { length: 'handAboveShoulder' } },
     ],
     gates: [upright(), legsStill, { ok: ({ start }) => seenAnd(start.handAboveShoulder, (v) => v < -40), reason: 'Arms not hanging down at the start' }],
+    looks: [
+      start('leanSize', 0, 35, sideOnly), start('elbow', 125, 180), turn('elbow', 15, 80), start('handAboveShoulder', -135, -75),
+      turn('handAboveShoulder', -65, 30), start('armRaise', 0, 40), turn('armRaise', 0, 60), moves('handRise', 28, 120), ...bodyStill,
+    ],
     views: ['side', 'angled'],
     viewHint: 'Filmed from the front, forward elbow drift and torso swing are hard to see. A side view scores them better.',
     checklist: ['Side view is best, front view also works', 'Hammer curls and barbell curls work here too', 'Phone still, at about elbow height', 'Head to feet in shot, to set the scale'],
@@ -763,6 +830,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hip height', show: 'travel' },
     ],
     gates: [{ ok: ({ middle }) => seenAnd(middle.leanSize, (v) => v <= 65), reason: 'Bent right over, not a squat' }, { ok: ({ turn, view }) => view !== 'side' || seenAnd(turn.footSplit, (v) => v < 65), reason: 'Feet split, more like a lunge' }],
+    looks: [
+      start('knee', 140, 180), turn('knee', 25, 130), moves('shoulderRise', -150, -30), moves('hipRise', -130, -50),
+      start('handAboveShoulder', -100, 60), turn('leanSize', 0, 60), turn('footSplit', 0, 60, sideOnly),
+    ],
     views: ['side', 'angled'],
     viewHint: 'Depth reads from any angle, but torso lean needs a side view.',
     checklist: ['Side view, whole body from head to feet', 'Goblet, front, back and bodyweight squats all work', 'Phone still, at about hip height'],
@@ -812,6 +883,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
     ],
     gates: [
       { ok: ({ start }) => seenAnd(start.handAboveHip, (v) => v < -20), reason: 'Hands not down at the bar' },
+    ],
+    looks: [
+      start('leanSize', 35, 95, { not: 'front', weight: 2 }), start('knee', 60, 138), start('elbow', 145, 180), start('handAboveShoulder', -190, -110, { weight: 2 }), turn('handAboveShoulder', -190, -95, { weight: 2 }),
+      turn('hip', 148, 180), start('handAboveFoot', 5, 75), moves('shoulderRise', 40, 170), moves('handRise', 40, 170), moves('hipRise', 8, 80),
     ],
     views: ['side', 'angled'],
     viewHint: 'Film deadlifts from the side, just in front of the plates.',
@@ -863,6 +938,11 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { ok: ({ turn }) => seenAnd(turn.leanSize, (v) => v > 35), reason: 'Torso stayed upright, not a hinge' },
       { ok: ({ turn }) => seenAnd(turn.knee, (v) => v > 105), reason: 'Knees bent like a squat or deadlift' },
     ],
+    looks: [
+      start('leanSize', 0, 30), turn('leanSize', 40, 100, sideOnly), start('knee', 145, 180), turn('knee', 130, 180, { weight: 1.5 }), start('elbow', 145, 180),
+      start('handAboveShoulder', -190, -95), turn('handAboveShoulder', -190, -95), turn('handAboveFoot', 40, 140),
+      moves('shoulderRise', -160, -30), moves('handRise', -140, -25), moves('hipRise', -30, 25),
+    ],
     views: ['side'],
     viewHint: 'Film Romanian deadlifts from the side.',
     checklist: ['Side view, head to feet in shot', 'Barbell or dumbbells both work', 'Phone still, at about hip height'],
@@ -904,6 +984,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hip height', show: 'travel' },
     ],
     gates: [{ ok: ({ middle }) => seenAnd(middle.leanSize, (v) => v <= 50), reason: 'Bent over, not a lunge' }, { ok: ({ turn, view }) => view === 'front' || seenAnd(turn.footSplit, (v) => v > 50), reason: 'Feet together, more like a squat' }],
+    looks: [
+      turn('footSplit', 85, 230, { not: 'front', weight: 2 }), start('knee', 130, 180), turn('knee', 45, 122), moves('hipRise', -110, -22), moves('shoulderRise', -120, -22),
+      turn('leanSize', 0, 40), start('handAboveShoulder', -130, 40),
+    ],
     views: ['side'],
     viewHint: 'Film lunges from the side.',
     checklist: ['Side view, both feet always in shot', 'Forward, reverse and split squats all work', 'Phone still, at about hip height'],
@@ -950,6 +1034,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
       { label: 'Hip height', show: 'travel' },
     ],
     gates: [{ ok: ({ turn }) => seenAnd(turn.leanSize, (v) => v > 45), reason: 'Torso upright, not in a hip thrust' }],
+    looks: [
+      turn('leanSize', 48, 100), start('hip', 55, 135), turn('hip', 145, 180), turn('knee', 65, 125),
+      moves('hipRise', 22, 90), moves('shoulderRise', -15, 25),
+    ],
     views: ['side', 'angled'],
     viewHint: 'Film hip thrusts from the side.',
     checklist: ['Side view, shoulders to feet in shot', 'Glute bridges on the floor work too', 'Phone low, at about bench height'],
@@ -994,6 +1082,10 @@ export const EXERCISES: Record<ExerciseId, ExerciseRules> = {
     gates: [
       { ok: ({ middle }) => seenAnd(middle.hip, (v) => v < 145), reason: 'Not seated' },
       { ok: ({ middle }) => seenAnd(middle.leanSize, (v) => v <= 50), reason: 'Not sitting upright' },
+    ],
+    looks: [
+      start('leanSize', 0, 45, sideOnly), start('knee', 55, 118), turn('knee', 140, 180), start('hip', 60, 135),
+      moves('footRise', 25, 140), moves('shoulderRise', -10, 10), moves('hipRise', -10, 10),
     ],
     views: ['side', 'angled'],
     viewHint: 'Film leg extensions from the side.',

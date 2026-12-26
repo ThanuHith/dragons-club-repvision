@@ -10,8 +10,10 @@ import { Summary } from './components/Summary'
 import { Transport } from './components/Transport'
 import { DISCLAIMER, downloadReport, scaleNote } from './export/pdfReport'
 import { renderReel, ReelUnsupportedError, saveBlob } from './export/reelVideo'
-import { suggestExercises, type Rep } from './hud/analyzer'
+import { RecognitionNote, type Recognised } from './components/RecognitionNote'
+import type { Rep } from './hud/analyzer'
 import { EXERCISES, type ExerciseId } from './hud/exerciseRules'
+import { checkChoice, rankExercises, suggestExercises } from './hud/recognize'
 import { useRepSession } from './session/useRepSession'
 import { isModelInstalled, type ModelId } from './vision/poseEngine'
 
@@ -26,12 +28,21 @@ export default function App() {
   const [picked, setPicked] = useState(false)
   const pickerRef = useRef<HTMLDialogElement>(null)
   const exportJob = useRef<AbortController | null>(null)
+  /** What the clip turned out to show, when that is not what was chosen. */
+  const [recognised, setRecognised] = useState<Recognised | null>(null)
+  /** Set once the person has chosen after seeing the result. Their word is final for this clip. */
+  const decided = useRef(false)
   /** Remounts the height field on Clear so nothing from the last person lingers. */
   const [sessionId, setSessionId] = useState(0)
   const {
     videoRef, hudRef, clip, status, error, progress, lowVisibility, analysis, calibration, keyframes, videoHeight, frames,
     load, start, cancel, clear: clearSession, reportUnplayable,
-  } = useRepSession(exercise, heightCm, model)
+  } = useRepSession(exercise, heightCm, model, (tracked) => {
+    if (decided.current) return
+    const verdict = checkChoice(rankExercises(tracked), exercise)
+    setRecognised(verdict.kind === 'match' ? null : { ...verdict, chosen: picked ? exercise : null })
+    if (verdict.kind === 'other') setExercise(verdict.id)
+  })
 
   useEffect(() => {
     void isModelInstalled('heavy').then(setHeavyInstalled)
@@ -54,16 +65,22 @@ export default function App() {
     clearSession()
     setHeightCm(null)
     setNotice(null)
+    setRecognised(null)
+    decided.current = false
     setSessionId((n) => n + 1)
   }
 
   const pick = (id: ExerciseId) => {
     setExercise(id)
     setPicked(true)
+    setRecognised(null)
+    if (scored) decided.current = true
   }
 
   const openClip = (file: File) => {
     setNotice(null)
+    setRecognised(null)
+    decided.current = false
     load(file)
     if (!picked && (!file.type || file.type.startsWith('video/'))) pickerRef.current?.showModal()
   }
@@ -148,6 +165,7 @@ export default function App() {
               </button>
             </div>
             {error && <p role="alert" className="bg-coral px-5 py-2.5 font-bold text-night sm:px-8">{error}</p>}
+            {scored && recognised && <RecognitionNote found={recognised} disabled={busy} onSwitch={pick} />}
             <Stage
               clip={clip}
               status={status}

@@ -3,7 +3,7 @@ import {
   distance, JOINTS, LM, median, MIN_VISIBILITY, SIDES, visible, type Point, type PoseFrame, type Side,
 } from '../vision/landmarks'
 import {
-  CRITERIA, EXERCISE_IDS, EXERCISES, FAULT_SHARE, MIN_SAMPLE_RATE, PASS_SHARE, TRACKING_FAIL, TRACKING_WARN,
+  CRITERIA, EXERCISES, FAULT_SHARE, MIN_SAMPLE_RATE, PASS_SHARE, TRACKING_FAIL, TRACKING_WARN,
   type Criterion, type CriterionRule, type ExerciseId, type ExerciseRules, type Measure, type Ramp,
 } from './exerciseRules'
 import {
@@ -703,19 +703,3 @@ export function repAt(analysis: Analysis, t: number): CurrentRep | null {
 /** Names the phase in this exercise's own words. */
 export const phaseName = ({ phaseNames }: ExerciseRules, phase: Phase) =>
   phaseNames[phase === 'out' ? 1 : phase === 'turn' ? 2 : 3]
-
-/**
- * Exercises that fit this clip better, best first. Used when the chosen one finds no reps,
- * which usually means the wrong exercise was picked.
- */
-export function suggestExercises(frames: PoseFrame[], chosen: ExerciseId): ExerciseId[] {
-  return EXERCISE_IDS.filter((id) => id !== chosen)
-    .map((id) => {
-      const { reps, averageScore, reliable } = analyze(frames, id, null)
-      return { id, reps: reliable ? reps.length : 0, score: averageScore ?? 0 }
-    })
-    .filter(({ reps }) => reps > 0)
-    .sort((a, b) => b.reps - a.reps || b.score - a.score)
-    .slice(0, 3)
-    .map(({ id }) => id)
-}

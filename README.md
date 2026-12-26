@@ -44,7 +44,9 @@ checked on an animated demo only.
 1. MediaPipe's pose model finds 33 body points in each frame, inside the browser.
 2. The points are smoothed, and joint angles, heights and speeds are measured.
 3. The movement is split into reps, and each rep into lifting, holding and lowering.
-4. Each rep is scored against that exercise's rules in `src/hud/exerciseRules.ts`.
+4. The movement is compared with every exercise (`src/hud/recognize.ts`). If the wrong one was picked, the app
+   switches to the right one, says so, and lets you overrule it. Close calls keep your choice.
+5. Each rep is scored against that exercise's rules in `src/hud/exerciseRules.ts`.
 
 Built with React, TypeScript, Vite, Tailwind CSS, MediaPipe Tasks Vision, Mediabunny and jsPDF.
 
