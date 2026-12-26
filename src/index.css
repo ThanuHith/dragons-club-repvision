@@ -47,8 +47,9 @@
   --font-gotisch: 'RepVision Gotisch', 'RepVision Text', Georgia, serif;
 }
 
-/* Landscape screens of any size, where the dragon sits beside the headline instead of above it. */
+/* Home page layouts. `beside`: landscape, so the button goes next to the ring. `hall`: tall enough to put it inside. */
 @custom-variant beside (@media (min-aspect-ratio: 5/4));
+@custom-variant hall (@media (min-aspect-ratio: 5/4) and (min-height: 48rem));
 
 @layer base {
   html {

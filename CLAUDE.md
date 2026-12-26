@@ -15,7 +15,8 @@
 - Two faces, self-hosted in `src/fonts`: RepVision Gotisch (class `gotisch`, canvas `font(size, 600, 'display')`) for names, headlines and big scores; RepVision Text for everything else. They are Grenze Gotisch and Grenze (OFL) with lining, tabular digits made the default, because a canvas cannot switch font features on.
 - `src/art/dragon.ts` draws the dragon scale by scale. **Lit scales always mean something**: the score (results, end card, PDF) or progress (analysis). Never light them decoratively beside a number that disagrees.
 - A filled dragon scale means a check passed, a hollow one means it did not, so colour is never the only signal.
-- Motion: the home dragon ripples slowly and the score ring fills. Both pause off screen and stop under `prefers-reduced-motion`.
+- Home: the dragon circles the headline chasing a flaming pearl (`src/art/chase.ts`, `components/DragonRing.tsx`). Keep the ring round: the swim wave stays under about 3% of the radius. It speeds up when someone points at the main button or drags a file in.
+- Motion: the home ring turns and the score ring fills. Both pause off screen and stop under `prefers-reduced-motion`.
 
 ## Tech Stack
 - React + Vite + TypeScript + Tailwind CSS
