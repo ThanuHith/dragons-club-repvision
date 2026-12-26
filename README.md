@@ -90,6 +90,10 @@ fast lowering, deliberate cheating), press **Copy angle log** on each, and adjus
 - `@mediapipe/tasks-vision` is pinned to 0.10.35 because newer releases send usage metrics to Google. See `CLAUDE.md`.
 - A skeleton has no spine, so a rounded back can't be detected.
 
+## Publishing
+
+Every push to `main` is built and published by Cloudflare (`npm run build`, then `npx wrangler deploy`, using `wrangler.jsonc`).
+
 ## Credits
 
 - Pose models in `public/models`: Google MediaPipe Pose Landmarker, Apache 2.0.
