@@ -3,7 +3,7 @@
 Upload a gym video and get every rep scored, with what to fix. Works for 18 common exercises.
 Everything runs in the browser: no login, no server, and the video never leaves your device.
 
-**Try it: https://dragons-club-repvision.niteoadigamedev.workers.dev/**
+**Try it: https://dragons-club-repvision.jathu1972.workers.dev/**
 
 ![The home page, with the club dragon and a Choose video button](docs/screenshots/home.png)
 
