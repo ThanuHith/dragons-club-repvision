@@ -1,0 +1,6 @@
+{
+  // Lets Cloudflare build and publish the site from GitHub. The name must match the existing project, so the link stays the same.
+  "name": "dragons-club-repvision",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" }
+}
