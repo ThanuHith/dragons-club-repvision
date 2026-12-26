@@ -95,6 +95,6 @@ fast lowering, deliberate cheating), press **Copy angle log** on each, and adjus
 - Pose models in `public/models`: Google MediaPipe Pose Landmarker, Apache 2.0.
 - Typefaces: Grenze and Grenze Gotisch by Omnibus-Type, SIL Open Font License, with tabular digits made the default (`src/fonts`).
 - The dragon is original artwork, drawn in code (`src/art/dragon.ts`).
-- Screenshots: squat clip from [itertius/ai-for-thai](https://github.com/itertius/ai-for-thai) (MIT), pull-up clip from
+- Screenshots: pull-up clip (AI-generated) from
   [JonatanRaverta/exercise-tiny-dataset](https://github.com/JonatanRaverta/exercise-tiny-dataset) (CC0).
 - `tests/fixtures` holds joint positions only, no pictures. The source clip and its licence are named in each file.
