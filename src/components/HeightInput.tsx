@@ -35,7 +35,7 @@ export function HeightInput({ disabled, onChange }: Props) {
   return (
     <fieldset disabled={disabled}>
       <div className="mb-1.5 flex items-center justify-between">
-        <legend className="float-left font-medium text-white">Your height</legend>
+        <legend className="float-left font-bold text-ivory">Your height</legend>
         <div className="flex">
           {(['cm', 'ft'] as const).map((u) => (
             <button
@@ -43,7 +43,7 @@ export function HeightInput({ disabled, onChange }: Props) {
               type="button"
               aria-pressed={unit === u}
               onClick={() => switchUnit(u)}
-              className="min-h-9 rounded-[3px] px-3 text-sm font-medium text-quiet aria-pressed:bg-tint aria-pressed:text-glow"
+              className="min-h-9 px-3 text-sm font-medium text-quiet aria-pressed:bg-tint aria-pressed:text-glow"
             >
               {u === 'cm' ? 'cm' : 'ft/in'}
             </button>

@@ -1,67 +1,59 @@
-import { useRef } from 'react'
+import type { RefObject } from 'react'
 import { EXERCISE_IDS, EXERCISES, GROUPS, type ExerciseId } from '../hud/exerciseRules'
+import { DragonCanvas } from './DragonCanvas'
 
 interface Props {
-  value: ExerciseId
-  disabled: boolean
+  dialogRef: RefObject<HTMLDialogElement | null>
+  /** Null until the person has chosen. */
+  value: ExerciseId | null
   onChange: (id: ExerciseId) => void
 }
 
-/** Shows the chosen exercise; opens a grouped list of all of them. */
-export function ExercisePicker({ value, disabled, onChange }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null)
-  const { name, group } = EXERCISES[value]
+/** Every exercise in three groups, with the dragon winding down the side. */
+export function ExercisePicker({ dialogRef, value, onChange }: Props) {
+  const close = () => dialogRef.current?.close()
   return (
-    <>
-      <button
-        type="button"
-        disabled={disabled}
-        aria-haspopup="dialog"
-        onClick={() => dialog.current?.showModal()}
-        className="flex min-h-14 w-full items-center gap-3 border-b border-line px-4 text-left hover:bg-tint disabled:opacity-60"
-      >
-        <span className="narrow text-2xl font-bold text-white">{name}</span>
-        <span className="text-quiet">{group}</span>
-        <span className="ml-auto font-medium text-glow">Change exercise</span>
-      </button>
-      <dialog
-        ref={dialog}
-        aria-label="Choose an exercise"
-        // A click on the backdrop lands on the dialog element itself.
-        onClick={(e) => e.target === e.currentTarget && dialog.current?.close()}
-        className="m-auto max-h-[88dvh] w-[min(56rem,calc(100vw-1.5rem))] overflow-y-auto rounded-md border border-line bg-panel p-0 text-label backdrop:bg-obsidian/80"
-      >
-        <div className="p-4 sm:p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-xl font-bold text-white">What are you training?</h2>
-            <button type="button" className="btn btn-quiet" onClick={() => dialog.current?.close()}>Close</button>
-          </div>
-          <div className="mt-4 grid gap-x-6 gap-y-5 sm:grid-cols-3">
-            {GROUPS.map((g) => (
-              <section key={g}>
-                <h3 className="border-b border-line pb-1.5 font-semibold text-glow">{g}</h3>
-                <ul className="grid grid-cols-2 sm:grid-cols-1">
-                  {EXERCISE_IDS.filter((id) => EXERCISES[id].group === g).map((id) => (
-                    <li key={id}>
-                      <button
-                        type="button"
-                        aria-pressed={id === value}
-                        onClick={() => {
-                          onChange(id)
-                          dialog.current?.close()
-                        }}
-                        className="min-h-11 w-full rounded-[3px] px-2 text-left font-medium text-white hover:bg-tint aria-pressed:bg-ice aria-pressed:text-obsidian"
-                      >
-                        {EXERCISES[id].name}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ))}
+    <dialog
+      ref={dialogRef}
+      aria-label="Choose an exercise"
+      // A click on the backdrop lands on the dialog element itself.
+      onClick={(e) => e.target === e.currentTarget && close()}
+      className="m-auto h-dvh max-h-none w-screen max-w-none overflow-hidden border-gold bg-night p-0 text-label backdrop:bg-night/85 sm:h-[min(39rem,94dvh)] sm:w-[min(62rem,94vw)] sm:border-2"
+    >
+      <div className="relative h-full overflow-y-auto bg-linear-to-b from-wine to-night">
+        <div className="relative min-h-full overflow-hidden">
+          <DragonCanvas pose="edge" className="absolute inset-y-0 -right-8 h-full w-32 sm:-right-4 sm:w-48" />
+          <div className="relative py-5 pr-24 pl-5 sm:py-8 sm:pr-52 sm:pl-10">
+            {/* Takes the first focus, so no exercise looks chosen when the list opens. */}
+            <h2 ref={(el) => el?.setAttribute('autofocus', '')} tabIndex={-1} className="gotisch text-[2.6rem] outline-none text-glow sm:text-7xl">Pick your trial</h2>
+            <div className="mt-4 grid gap-x-10 gap-y-3 sm:mt-8 sm:grid-cols-3">
+              {GROUPS.map((g) => (
+                <section key={g}>
+                  <h3 className="border-b border-gold/50 pb-1 font-bold text-gold">{g}</h3>
+                  <ul className="mt-1">
+                    {EXERCISE_IDS.filter((id) => EXERCISES[id].group === g).map((id) => (
+                      <li key={id}>
+                        <button
+                          type="button"
+                          aria-pressed={id === value}
+                          onClick={() => {
+                            onChange(id)
+                            close()
+                          }}
+                          className="-mx-2 min-h-9 w-[calc(100%+1rem)] px-2 text-left text-xl text-ivory hover:bg-tint aria-pressed:bg-linear-to-r aria-pressed:from-glow aria-pressed:to-brass aria-pressed:font-bold aria-pressed:text-night sm:min-h-12"
+                        >
+                          {EXERCISES[id].name}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+            <button type="button" className="btn btn-quiet mt-6" onClick={close}>Close</button>
           </div>
         </div>
-      </dialog>
-    </>
+      </div>
+    </dialog>
   )
 }

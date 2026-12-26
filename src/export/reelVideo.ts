@@ -1,8 +1,9 @@
 import type { InputVideoTrack } from 'mediabunny'
+import { drawDragon, poses, prepareDragon } from '../art/dragon'
 import type { Analysis } from '../hud/analyzer'
 import { EXERCISES } from '../hud/exerciseRules'
 import { font, renderOverlay, type View } from '../hud/hudRenderer'
-import { setInsights } from '../hud/insights'
+import { setInsights, splitCue } from '../hud/insights'
 import { cropToLifter, type Crop } from '../hud/keyframes'
 import { momentAt } from '../hud/live'
 import { PALETTE } from '../hud/palette'
@@ -72,40 +73,57 @@ function chooseLayout(videoWidth: number, videoHeight: number, lifter: Crop): La
 }
 
 function drawEndCard(ctx: CanvasRenderingContext2D, analysis: Analysis) {
-  const x = 96
-  ctx.fillStyle = PALETTE.base
+  const middle = WIDTH / 2
+  const glow = ctx.createRadialGradient(middle, 700, 0, middle, 700, 1200)
+  glow.addColorStop(0, '#6D0D10')
+  glow.addColorStop(1, PALETTE.base)
+  ctx.fillStyle = glow
   ctx.fillRect(0, 0, WIDTH, HEIGHT)
-  ctx.textAlign = 'left'
+  ctx.textAlign = 'center'
   ctx.textBaseline = 'alphabetic'
-  ctx.fillStyle = PALETTE.white
-  ctx.font = font(92, 700, 'condensed')
-  ctx.fillText(EXERCISES[analysis.exercise].name, x, 420)
-  ctx.font = font(400, 700, 'condensed')
-  ctx.fillText(String(analysis.averageScore ?? '–'), x - 10, 790)
-  const scoreWidth = ctx.measureText(String(analysis.averageScore ?? '–')).width
   ctx.fillStyle = PALETTE.glow
-  ctx.font = font(64, 500)
-  ctx.fillText('/100', x + scoreWidth + 14, 790)
-  ctx.fillStyle = PALETTE.label
-  ctx.font = font(46)
-  ctx.fillText(`Average over ${analysis.reps.length} ${analysis.reps.length === 1 ? 'rep' : 'reps'}`, x, 880)
-  setInsights(analysis).slice(0, 3).forEach(({ title, detail, tone }, i) => {
-    const y = 1060 + i * 190
-    ctx.fillStyle = tone === 'fix' ? PALETTE.fault : PALETTE.ice
-    ctx.fillRect(x, y - 50, 8, 118)
-    ctx.fillStyle = PALETTE.white
-    ctx.font = font(48, 650)
-    ctx.fillText(title, x + 40, y, WIDTH - x * 2 - 40)
+  ctx.font = font(120, 600, 'display')
+  ctx.fillText(EXERCISES[analysis.exercise].name, middle, 215, WIDTH - 160)
+
+  // The lit share of the dragon is the score.
+  const ring = 900
+  ctx.save()
+  ctx.translate((WIDTH - ring) / 2, 250)
+  drawDragon(ctx, prepareDragon(poses.ring(ring, ring)), { lit: (analysis.averageScore ?? 0) / 100 })
+  ctx.restore()
+  ctx.fillStyle = PALETTE.glow
+  ctx.font = font(analysis.averageScore === 100 ? 250 : 350, 600, 'display')
+  ctx.fillText(String(analysis.averageScore ?? '–'), middle, 855)
+  ctx.fillStyle = PALETTE.ivory
+  ctx.font = font(36)
+  ctx.fillText(`Average, ${analysis.reps.length} ${analysis.reps.length === 1 ? 'rep' : 'reps'}`, middle, 930)
+
+  const [main, ...others] = setInsights(analysis)
+  if (main) {
+    const [headline, measured] = main.tone === 'fix' ? splitCue(main.title) : [main.title, null]
+    ctx.strokeStyle = PALETTE.gold
+    ctx.lineWidth = 5
+    ctx.strokeRect(90, 1240, WIDTH - 180, 250)
+    ctx.lineWidth = 2
+    ctx.strokeRect(78, 1228, WIDTH - 156, 274)
+    ctx.fillStyle = PALETTE.glow
+    ctx.font = font(96, 600, 'display')
+    ctx.fillText(headline, middle, 1350, WIDTH - 240)
+    ctx.fillStyle = PALETTE.ivory
+    ctx.font = font(42)
+    ctx.fillText(measured ?? main.detail, middle, 1430, WIDTH - 240)
+  }
+  others.slice(0, 1).forEach(({ title, detail }) => {
     ctx.fillStyle = PALETTE.label
-    ctx.font = font(38)
-    ctx.fillText(detail, x + 40, y + 58, WIDTH - x * 2 - 40)
+    ctx.font = font(38, 600)
+    ctx.fillText(`${title}. ${detail}.`, middle, 1590, WIDTH - 160)
   })
-  ctx.fillStyle = PALETTE.ice
-  ctx.font = font(40, 750)
-  ctx.fillText('DRAGON’S CLUB REPVISION', x, 1760)
+  ctx.fillStyle = PALETTE.gold
+  ctx.font = font(66, 600, 'display')
+  ctx.fillText('Dragon’s Club RepVision', middle, 1755)
   ctx.fillStyle = PALETTE.label
-  ctx.font = font(28)
-  ctx.fillText('Educational estimate, not medical advice', x, 1812)
+  ctx.font = font(28, 400)
+  ctx.fillText('Educational estimate, not medical advice', middle, 1812)
 }
 
 /**
@@ -156,7 +174,8 @@ export async function renderReel({ file, video, frames, analysis, signal, onProg
     ? null
     : await getFirstEncodableVideoCodec(['avc', 'hevc', 'vp9', 'av1'], { width: WIDTH, height: HEIGHT, bitrate })
   if (!codec) throw new ReelUnsupportedError('No video encoder')
-  await document.fonts.ready
+  // A canvas cannot ask for a font, so load every face it draws with first.
+  await Promise.all([font(20, 400), font(20, 600), font(20, 700), font(20, 600, 'display')].map((f) => document.fonts.load(f)))
 
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH

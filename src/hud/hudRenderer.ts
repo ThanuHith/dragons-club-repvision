@@ -3,7 +3,7 @@ import { moverPoint, phaseName, type Analysis, type RepSide } from './analyzer'
 import { EXERCISES, type ExerciseRules } from './exerciseRules'
 import { jointCentre } from './quantities'
 import { indexAt, type LiveMeasure, type Moment } from './live'
-import { HUD_FONT, PALETTE } from './palette'
+import { DISPLAY_FONT, HUD_FONT, PALETTE } from './palette'
 
 /** Maps frame-height units onto a rectangle of the canvas. */
 export interface View {
@@ -20,14 +20,18 @@ export interface View {
 
 export const fullView = (width: number, height: number): View => ({ x: 0, y: 0, width, height, scale: height, originX: 0, originY: 0 })
 
-export const font = (size: number, weight = 500, stretch: 'condensed' | 'normal' = 'normal') =>
-  `${stretch === 'condensed' ? 'condensed ' : ''}${weight} ${size}px ${HUD_FONT}`
+/** Grenze is narrow with a small x-height, so it is set a little larger than its nominal size. */
+const TEXT_SCALE = 1.14
+
+/** `display` is the blackletter, for exercise names and big numbers. */
+export const font = (size: number, weight = 500, face: 'display' | 'text' = 'text') =>
+  face === 'display' ? `600 ${size}px ${DISPLAY_FONT}` : `${weight >= 600 ? 700 : weight >= 500 ? 600 : 400} ${size * TEXT_SCALE}px ${HUD_FONT}`
 
 export const STATUS_COLOR: Record<LiveMeasure['status'], string> = {
-  pass: PALETTE.ice,
+  pass: PALETTE.gold,
   warn: PALETTE.fault,
   fail: PALETTE.coral,
-  info: PALETTE.white,
+  info: PALETTE.ivory,
 }
 
 /** Text and line scale, so the overlay stays readable on both phones and wide clips. */
@@ -54,10 +58,10 @@ export function drawSkeleton(ctx: CanvasRenderingContext2D, view: View, points: 
     ctx.beginPath()
     ctx.moveTo(...place(view, points[a]))
     ctx.lineTo(...place(view, points[b]))
-    ctx.strokeStyle = 'rgba(6, 9, 15, 0.55)'
+    ctx.strokeStyle = 'rgba(28, 2, 4, 0.6)'
     ctx.lineWidth = u * (isActive ? 0.46 : 0.36)
     ctx.stroke()
-    ctx.strokeStyle = isActive ? PALETTE.white : PALETTE.ice
+    ctx.strokeStyle = isActive ? PALETTE.ivory : PALETTE.gold
     ctx.lineWidth = u * (isActive ? 0.26 : 0.17)
     ctx.stroke()
   }
@@ -67,7 +71,7 @@ export function drawSkeleton(ctx: CanvasRenderingContext2D, view: View, points: 
     ctx.arc(...place(view, points[i]), u * (active.has(i) ? 0.34 : 0.24), 0, Math.PI * 2)
     ctx.fillStyle = PALETTE.base
     ctx.fill()
-    ctx.strokeStyle = active.has(i) ? PALETTE.white : PALETTE.glow
+    ctx.strokeStyle = active.has(i) ? PALETTE.ivory : PALETTE.glow
     ctx.lineWidth = u * 0.13
     ctx.stroke()
   }
@@ -90,7 +94,7 @@ export function drawJointArc(ctx: CanvasRenderingContext2D, view: View, points: 
   ctx.moveTo(x, y)
   ctx.arc(x, y, radius, from, from + sweep, sweep < 0)
   ctx.closePath()
-  ctx.fillStyle = 'rgba(56, 189, 248, 0.28)'
+  ctx.fillStyle = 'rgba(246, 209, 121, 0.28)'
   ctx.fill()
   ctx.beginPath()
   ctx.arc(x, y, radius, from, from + sweep, sweep < 0)
@@ -104,11 +108,11 @@ export function drawJointArc(ctx: CanvasRenderingContext2D, view: View, points: 
     const half = ctx.measureText(text).width / 2 + u * 0.4
     const lx = Math.min(view.x + view.width - half, Math.max(view.x + half, x + Math.cos(outward) * u * 2.5))
     const ly = y + Math.sin(outward) * u * 2
-    ctx.fillStyle = 'rgba(6, 9, 15, 0.78)'
+    ctx.fillStyle = 'rgba(28, 2, 4, 0.78)'
     ctx.beginPath()
     ctx.roundRect(lx - half, ly - u * 0.85, half * 2, u * 1.7, u * 0.3)
     ctx.fill()
-    ctx.fillStyle = PALETTE.white
+    ctx.fillStyle = PALETTE.ivory
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
     ctx.fillText(text, lx, ly + u * 0.08)
@@ -122,7 +126,7 @@ function drawGhost(ctx: CanvasRenderingContext2D, view: View, points: Point[]) {
   ctx.save()
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  ctx.strokeStyle = 'rgba(248, 250, 252, 0.26)'
+  ctx.strokeStyle = 'rgba(255, 240, 201, 0.26)'
   ctx.lineWidth = u * 0.6
   ctx.beginPath() // one path, so overlapping bones do not stack up opacity
   for (const [a, b] of BONES) {
@@ -145,9 +149,9 @@ function drawReferenceLine(ctx: CanvasRenderingContext2D, view: View, analysis: 
   const [x, y] = place(view, spot)
   const u = unitFor(view)
   ctx.save()
-  ctx.strokeStyle = 'rgba(248, 250, 252, 0.8)'
-  ctx.fillStyle = PALETTE.white
-  ctx.shadowColor = 'rgba(6, 9, 15, 0.8)'
+  ctx.strokeStyle = 'rgba(255, 240, 201, 0.8)'
+  ctx.fillStyle = PALETTE.ivory
+  ctx.shadowColor = 'rgba(28, 2, 4, 0.8)'
   ctx.shadowBlur = u * 0.4
   ctx.lineWidth = u * 0.16
   ctx.lineCap = 'round'
@@ -183,14 +187,14 @@ function drawTrail(ctx: CanvasRenderingContext2D, view: View, frames: PoseFrame[
       if (!spot) continue
       ctx.beginPath()
       ctx.arc(...place(view, spot), u * 0.16, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(125, 211, 252, 0.85)'
+      ctx.fillStyle = 'rgba(246, 209, 121, 0.85)'
       ctx.fill()
     }
   }
   const [x, y] = place(view, moment.mover)
   ctx.beginPath()
   ctx.arc(x, y, u * 0.8, 0, Math.PI * 2)
-  ctx.strokeStyle = PALETTE.ice
+  ctx.strokeStyle = PALETTE.gold
   ctx.lineWidth = u * 0.24
   ctx.stroke()
   ctx.restore()
@@ -258,13 +262,13 @@ function drawCompactReadout(ctx: CanvasRenderingContext2D, view: View, analysis:
   const w = u * 6
   const x = view.x + view.width - w - u * 0.7
   const y = view.y + u * 0.7
-  ctx.fillStyle = 'rgba(6, 9, 15, 0.78)'
+  ctx.fillStyle = 'rgba(28, 2, 4, 0.78)'
   ctx.beginPath()
   ctx.roundRect(x, y, w, u * 4.4, u * 0.4)
   ctx.fill()
   ctx.textAlign = 'right'
-  ctx.fillStyle = PALETTE.white
-  ctx.font = font(u * 2.8, 700, 'condensed')
+  ctx.fillStyle = PALETTE.ivory
+  ctx.font = font(u * 2.8, 700, 'display')
   ctx.fillText(last && analysis.reliable ? String(last.score) : '–', x + w - u * 0.6, y + u * 2.6)
   ctx.fillStyle = PALETTE.label
   ctx.font = font(u * 0.9)
@@ -278,9 +282,9 @@ function drawCompactReadout(ctx: CanvasRenderingContext2D, view: View, analysis:
     const by = view.y + view.height - u * 2.9
     ctx.beginPath()
     ctx.roundRect(view.x + u * 0.7, by, bw, u * 2.2, u * 0.3)
-    ctx.fillStyle = fault ? PALETTE.fault : 'rgba(6, 9, 15, 0.78)'
+    ctx.fillStyle = fault ? PALETTE.fault : 'rgba(28, 2, 4, 0.78)'
     ctx.fill()
-    ctx.fillStyle = fault ? PALETTE.base : PALETTE.white
+    ctx.fillStyle = fault ? PALETTE.base : PALETTE.ivory
     ctx.textAlign = 'left'
     ctx.textBaseline = 'middle'
     ctx.fillText(text, view.x + u * 1.5, by + u * 1.15, bw - u * 1.6)

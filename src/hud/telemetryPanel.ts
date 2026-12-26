@@ -9,7 +9,7 @@ const COLUMN = { width: 22, height: 71 }
 const DOUBLE = { width: 47, height: 38 }
 const WAVE_WINDOW_S = 10
 const PHASES: Array<Phase | null> = [null, 'out', 'turn', 'back']
-const WAITING = '#5B7090'
+const WAITING = '#96604A'
 
 interface Rect {
   x: number
@@ -35,9 +35,9 @@ class Column {
   }
 
   /** Writes text with its baseline `dy` units below the cursor, shrinking it to `maxWidth` if needed. */
-  text(value: string, dx: number, dy: number, size: number, color: string = PALETTE.white, weight = 500, align: CanvasTextAlign = 'left', maxWidth?: number, stretch: 'condensed' | 'normal' = 'normal') {
+  text(value: string, dx: number, dy: number, size: number, color: string = PALETTE.ivory, weight = 500, align: CanvasTextAlign = 'left', maxWidth?: number, face: 'display' | 'text' = 'text') {
     const { ctx, u } = this
-    ctx.font = font(size * u, weight, stretch)
+    ctx.font = font(size * u, weight, face)
     ctx.fillStyle = color
     ctx.textAlign = align
     ctx.textBaseline = 'alphabetic'
@@ -60,8 +60,28 @@ class Column {
     }
   }
 
+  /** Small dragon scale: filled once a check has passed, hollow otherwise. */
+  scale(dx: number, dy: number, filled: boolean, color: string) {
+    const { ctx, u } = this
+    const [x, y, w, h] = [this.x + dx, this.y + dy * u, u * 0.95, u * 0.8]
+    ctx.beginPath()
+    ctx.moveTo(x, y)
+    ctx.lineTo(x + w * 0.4, y)
+    ctx.quadraticCurveTo(x + w, y + h * 0.1, x + w, y + h / 2)
+    ctx.quadraticCurveTo(x + w, y + h * 0.9, x + w * 0.4, y + h)
+    ctx.lineTo(x, y + h)
+    ctx.closePath()
+    if (filled) {
+      ctx.fillStyle = PALETTE.lacquer
+      ctx.fill()
+    }
+    ctx.strokeStyle = color
+    ctx.lineWidth = Math.max(1, u * 0.12)
+    ctx.stroke()
+  }
+
   heading(left: string, right?: string) {
-    this.text(left, 0, 1.2, 1.1, PALETTE.white, 650)
+    this.text(left, 0, 1.2, 1.1, PALETTE.ivory, 650)
     if (right) this.text(right, this.w, 1.2, 0.9, PALETTE.label, 400, 'right')
     this.y += this.u * 1.9
   }
@@ -85,9 +105,9 @@ function header(c: Column, analysis: Analysis, moment: Moment) {
   let scoreWidth = 0
   if (moment.last && analysis.reliable) {
     outOf = c.text('/100', c.w, 3, 1, PALETTE.glow, 500, 'right')
-    scoreWidth = c.text(String(moment.last.score), c.w - outOf - c.u * 0.3, 3, 4, PALETTE.white, 700, 'right', undefined, 'condensed')
+    scoreWidth = c.text(String(moment.last.score), c.w - outOf - c.u * 0.3, 3, 4, PALETTE.ivory, 700, 'right', undefined, 'display')
   }
-  c.text(rules.name, 0, 3, 2.35, PALETTE.white, 700, 'left', c.w - outOf - scoreWidth - c.u * 1.2, 'condensed')
+  c.text(rules.name, 0, 3, 2.35, PALETTE.ivory, 700, 'left', c.w - outOf - scoreWidth - c.u * 1.2, 'display')
   c.y += c.u * 3.5
   const view = analysis.view ? `${analysis.view === 'angled' ? 'Angled' : analysis.view === 'side' ? 'Side' : 'Front'} view` : ''
   const total = analysis.pending ? '' : ` of ${analysis.reps.length}`
@@ -102,7 +122,7 @@ function phaseTabs(c: Column, analysis: Analysis, moment: Moment) {
   const now = moment.current?.phase ?? null
   names.forEach((name, i) => {
     const on = PHASES[i] === now
-    c.box(i * (w + gap), 0, w, 2, on ? (now === 'turn' ? PALETTE.white : PALETTE.ice) : PALETTE.line)
+    c.box(i * (w + gap), 0, w, 2, on ? (now === 'turn' ? PALETTE.ivory : PALETTE.gold) : PALETTE.line)
     c.text(name, i * (w + gap) + w / 2, 1.36, 1, on ? PALETTE.base : PALETTE.label, on ? 650 : 450, 'center', w - c.u * 0.3)
   })
   c.y += c.u * 2.5
@@ -125,9 +145,9 @@ function repCards(c: Column, analysis: Analysis, moment: Moment) {
       continue
     }
     const finished = rep && moment.t >= rep.end
-    c.box(x, 0, w, 3.7, isFocus ? 'rgba(56, 189, 248, 0.14)' : PALETTE.panel, isFocus ? PALETTE.ice : PALETTE.line)
+    c.box(x, 0, w, 3.7, isFocus ? 'rgba(246, 209, 121, 0.14)' : PALETTE.panel, isFocus ? PALETTE.gold : PALETTE.line)
     c.text(`Rep ${label}`, x + c.u * 0.4, 1.05, 0.8, PALETTE.label)
-    c.text(finished && analysis.reliable ? String(rep.score) : '–', x + w - c.u * 0.4, 2.65, 1.9, PALETTE.white, 700, 'right', undefined, 'condensed')
+    c.text(finished && analysis.reliable ? String(rep.score) : '–', x + w - c.u * 0.4, 2.65, 1.9, PALETTE.ivory, 700, 'right', undefined, 'display')
     const checks = rep?.checks ?? []
     const inner = w - c.u * 0.8
     const step = inner / Math.max(1, checks.length)
@@ -171,9 +191,9 @@ function wave(c: Column, analysis: Analysis, moment: Moment) {
   ctx.clip()
   for (const rep of analysis.reps) {
     if (rep.end < from || rep.start > from + span) continue
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.07)'
+    ctx.fillStyle = 'rgba(246, 209, 121, 0.07)'
     ctx.fillRect(px(rep.start), top, px(rep.end) - px(rep.start), h)
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.12)'
+    ctx.fillStyle = 'rgba(255, 240, 201, 0.12)'
     ctx.fillRect(px(rep.turnStart), top, px(rep.turnEnd) - px(rep.turnStart), h)
     ctx.fillStyle = PALETTE.label
     ctx.font = font(u * 0.8)
@@ -201,24 +221,24 @@ function wave(c: Column, analysis: Analysis, moment: Moment) {
   ctx.lineWidth = u * 0.12
   ctx.stroke()
   const { firstX, lastX } = trace(moment.t, -1)
-  ctx.strokeStyle = PALETTE.ice
+  ctx.strokeStyle = PALETTE.gold
   ctx.lineWidth = u * 0.2
   ctx.lineJoin = 'round'
   ctx.stroke()
   if (firstX !== null && lastX !== null) {
     ctx.lineTo(lastX, top + h)
     ctx.lineTo(firstX, top + h)
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)'
+    ctx.fillStyle = 'rgba(246, 209, 121, 0.22)'
     ctx.fill()
   }
 
-  // Speed strip: light blue going up, white coming down.
+  // Speed strip: gold going up, ivory coming down.
   const floor = top + u * 8
   const fastest = samples.reduce((m, s) => Math.max(m, Math.abs(s.speed ?? 0)), 0.01)
   for (let i = 1; i < samples.length; i++) {
     const [a, b] = [samples[i - 1], samples[i]]
     if (b.t > moment.t || b.t < from || a.speed === null || b.speed === null) continue
-    ctx.fillStyle = b.speed >= 0 ? PALETTE.ice : 'rgba(203, 213, 225, 0.75)'
+    ctx.fillStyle = b.speed >= 0 ? PALETTE.gold : 'rgba(233, 207, 166, 0.75)'
     ctx.beginPath()
     ctx.moveTo(px(a.t) - 0.3, floor)
     ctx.lineTo(px(a.t) - 0.3, floor - (Math.abs(a.speed) / fastest) * u * 1.7)
@@ -226,12 +246,12 @@ function wave(c: Column, analysis: Analysis, moment: Moment) {
     ctx.lineTo(px(b.t) + 0.3, floor)
     ctx.fill()
   }
-  ctx.fillStyle = PALETTE.white
+  ctx.fillStyle = PALETTE.ivory
   ctx.fillRect(px(moment.t) - u * 0.06, top, u * 0.12, u * 8)
   if (moment.sample?.height != null) {
     ctx.beginPath()
     ctx.arc(px(moment.t), py(moment.sample.height), u * 0.4, 0, Math.PI * 2)
-    ctx.fillStyle = PALETTE.ice
+    ctx.fillStyle = PALETTE.gold
     ctx.fill()
     ctx.strokeStyle = PALETTE.base
     ctx.lineWidth = u * 0.14
@@ -252,8 +272,8 @@ function speedNow(c: Column, analysis: Analysis, moment: Moment) {
   // Below this, landmark jitter is all there is.
   const still = raw === null || Math.abs(raw) * (cmPerUnit ?? 200) < 4
   const value = cmPerUnit === null ? '–' : raw === null ? '–' : ((Math.abs(raw) * cmPerUnit) / 100).toFixed(2)
-  const w = c.text(value, 0, 3.2, 4, PALETTE.white, 700, 'left', undefined, 'condensed')
-  if (cmPerUnit !== null) c.text('m/s', w + u * 0.5, 3.2, 1.1, PALETTE.white, 600)
+  const w = c.text(value, 0, 3.2, 4, PALETTE.ivory, 700, 'left', undefined, 'display')
+  if (cmPerUnit !== null) c.text('m/s', w + u * 0.5, 3.2, 1.1, PALETTE.ivory, 600)
   const x = c.x + w + u * 1.5
   if (!still && cmPerUnit !== null) {
     const up = raw > 0
@@ -263,7 +283,7 @@ function speedNow(c: Column, analysis: Analysis, moment: Moment) {
     ctx.lineTo(x + u * 0.8, up ? y + u * 1.2 : y)
     ctx.lineTo(x, up ? y : y + u * 1.2)
     ctx.closePath()
-    ctx.fillStyle = up ? PALETTE.ice : PALETTE.label
+    ctx.fillStyle = up ? PALETTE.gold : PALETTE.label
     ctx.fill()
   }
   const tx = w + u * 3.6
@@ -277,7 +297,8 @@ function speedNow(c: Column, analysis: Analysis, moment: Moment) {
 
 /** Splits a cue over at most two lines. */
 function wrapText(ctx: CanvasRenderingContext2D, value: string, width: number): string[] {
-  const words = value.split(' ')
+  // Keep a number with its unit.
+  const words = value.replace(/(\d) (s|cm)\b/g, '$1\u00A0$2').split(' ')
   let line = ''
   const lines: string[] = []
   for (const word of words) {
@@ -296,7 +317,7 @@ function cueBar(c: Column, moment: Moment) {
   const text = last ? last.cue : moment.current ? 'First rep under way' : 'Waiting for the first rep'
   ctx.font = font(u * 1.12, 650)
   const lines = wrapText(ctx, text, c.w - u * 1.4)
-  const fill = !last ? PALETTE.line : last.fault ? PALETTE.fault : PALETTE.ice
+  const fill = !last ? PALETTE.line : last.fault ? PALETTE.fault : PALETTE.gold
   c.box(0, 0, c.w, 3.7, fill)
   const start = lines.length === 1 ? 2.25 : 1.6
   lines.forEach((line, i) => c.text(line, u * 0.7, start + i * 1.4, 1.12, last ? PALETTE.base : PALETTE.label, 650, 'left', c.w - u * 1.4))
@@ -315,8 +336,8 @@ function liveList(c: Column, moment: Moment) {
       ctx.fill()
       c.text(String(m.badge), u * 0.75, 1.15, 0.95, PALETTE.base, 700, 'center')
     }
-    c.text(m.label, u * 2, 1.17, 1.05, PALETTE.white)
-    c.text(m.value, c.w, 1.25, 1.4, color, 650, 'right', undefined, 'condensed')
+    c.text(m.label, u * 2, 1.17, 1.05, PALETTE.ivory)
+    c.text(m.value, c.w, 1.25, 1.4, color, 650, 'right', undefined, 'display')
     c.y += u * 1.75
   }
   c.y += u * (0.6 + (5 - moment.measures.length) * 1.75)
@@ -333,8 +354,8 @@ function checkList(c: Column, analysis: Analysis, moment: Moment) {
     // A finished rep with no reading means the camera never saw that joint.
     const unseen = rep && !check && moment.t >= rep.end
     const color = ready ? STATUS_COLOR[check.status] : WAITING
-    c.box(u * 0.1, 0.35, u * 0.8, 0.8, color)
-    c.text(label, u * 1.5, 1.1, 1, ready ? PALETTE.white : PALETTE.label, 450)
+    c.scale(u * 0.1, 0.35, ready === true && check?.status === 'pass', color)
+    c.text(label, u * 1.5, 1.1, 1, ready ? PALETTE.ivory : PALETTE.label, 450)
     c.text(ready ? check.value : unseen ? 'not seen' : 'waiting', c.w, 1.1, 1, ready ? color : PALETTE.label, ready ? 600 : 400, 'right')
     c.y += u * 1.6
   }
@@ -366,7 +387,7 @@ function repNumbers(c: Column, analysis: Analysis, moment: Moment) {
     const x = (i % 3) * w
     const dy = Math.floor(i / 3) * 3.1
     c.text(label, x, dy + 0.9, 0.85, PALETTE.label, 400, 'left', w - u * 0.4)
-    c.text(moment.t >= readyAt ? value : '–', x, dy + 2.4, 1.4, PALETTE.white, 650, 'left', w - u * 0.4, 'condensed')
+    c.text(moment.t >= readyAt ? value : '–', x, dy + 2.4, 1.4, PALETTE.ivory, 650, 'left', w - u * 0.4, 'display')
   })
   c.y += u * 6.6
 }

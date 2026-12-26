@@ -9,11 +9,13 @@
 - The runtime (`public/mediapipe`) and models (`public/models`) are served by this app. Never load them from a CDN.
 - The production build carries a Content-Security-Policy (`vite.config.ts`) that blocks every outside connection. Do not loosen `connect-src`.
 
-## Theme
-- Black dark theme (`#06090F` base, `#0D131F` cards, `#1E2D45` borders), light blue accents (`#38BDF8` / `#7DD3FC`), and crisp white (`#F8FAFC`) text/readouts.
-- Labels `#CBD5E1`. Telemetry tint `rgba(56, 189, 248, 0.14)`. Amber/coral ONLY for form faults, warnings and errors.
-- Tokens live in `src/index.css` (`obsidian`, `panel`, `line`, `ice`, `glow`, `tint`, `white`, `label`, `quiet`, `fault`, `coral`) and are mirrored for canvas in `src/hud/palette.ts`. Tailwind's default palette is switched off on purpose.
-- Tabular numerals everywhere (set on `body`). Typeface: Saira, self-hosted.
+## Theme: Lacquer Dragon
+- Dark lacquer red ground, gold lettering, ivory text. Fault orange and coral ONLY for form faults, warnings and errors.
+- Tokens live in `src/index.css` (`night`, `panel`, `line`, `wine`, `lacquer`, `brass`, `gold`, `glow`, `shine`, `tint`, `ivory`, `label`, `quiet`, `fault`, `coral`) and are mirrored for canvas in `src/hud/palette.ts`. Tailwind's default palette is switched off on purpose.
+- Two faces, self-hosted in `src/fonts`: RepVision Gotisch (class `gotisch`, canvas `font(size, 600, 'display')`) for names, headlines and big scores; RepVision Text for everything else. They are Grenze Gotisch and Grenze (OFL) with lining, tabular digits made the default, because a canvas cannot switch font features on.
+- `src/art/dragon.ts` draws the dragon scale by scale. **Lit scales always mean something**: the score (results, end card, PDF) or progress (analysis). Never light them decoratively beside a number that disagrees.
+- A filled dragon scale means a check passed, a hollow one means it did not, so colour is never the only signal.
+- Motion: the home dragon ripples slowly and the score ring fills. Both pause off screen and stop under `prefers-reduced-motion`.
 
 ## Tech Stack
 - React + Vite + TypeScript + Tailwind CSS
@@ -26,7 +28,7 @@
 - `src/hud/quantities.ts` everything that can be measured on a body in one frame. Add new measurements here.
 - `src/hud/analyzer.ts` pure function: pose frames in, reps out. Used live and for the final result.
 - `src/hud/live.ts` everything true at one moment (`momentAt`). Overlay, panel and exported video all draw from it.
-- `src/hud/hudRenderer.ts` body overlay. `src/hud/telemetryPanel.ts` the panel. `src/hud/insights.ts` whole-set findings.
+- `src/art/dragon.ts` the dragon, for page, video and PDF. `src/hud/hudRenderer.ts` body overlay. `src/hud/telemetryPanel.ts` the panel. `src/hud/insights.ts` whole-set findings.
 - `src/export/reelVideo.ts` 1080x1920 MP4 with overlay (WebCodecs through `mediabunny`, on-device). `src/hud/keyframes.ts` rep snapshots.
 - `src/session/useRepSession.ts` clip lifecycle. `src/export/pdfReport.ts` report.
 - Points are in frame-height units (x is multiplied by aspect ratio) so angles are true on any video shape.

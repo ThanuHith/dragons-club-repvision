@@ -1,31 +1,66 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/saira/wdth.css';
 
-/* Dragon's Club tokens. Use these names; never raw colours or Tailwind's default palette. */
+@font-face {
+  font-family: 'RepVision Text';
+  src: url('./fonts/repvision-text-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RepVision Text';
+  src: url('./fonts/repvision-text-600.woff2') format('woff2');
+  font-weight: 500 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RepVision Text';
+  src: url('./fonts/repvision-text-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'RepVision Gotisch';
+  src: url('./fonts/repvision-gotisch.woff2') format('woff2');
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Lacquer Dragon tokens. Use these names; never raw colours or Tailwind's default palette. */
 @theme {
   --color-*: initial;
-  --color-obsidian: #06090f;
-  --color-panel: #0d131f;
-  --color-line: #1e2d45;
-  --color-ice: #38bdf8;
-  --color-glow: #7dd3fc;
-  --color-tint: rgba(56, 189, 248, 0.14);
-  --color-white: #f8fafc;
-  --color-label: #cbd5e1;
-  --color-quiet: #8fa3bf;
-  --color-fault: #fba74a;
-  --color-coral: #fb7185;
-  --font-sans: 'Saira Variable', system-ui, sans-serif;
+  --color-night: #1c0204;
+  --color-panel: #3a0709;
+  --color-line: #5e1c17;
+  --color-lacquer: #c41c1f;
+  --color-gold: #e7b24b;
+  --color-wine: #5c0b0e;
+  --color-brass: #d99b34;
+  --color-shine: #f9dc92;
+  --color-glow: #f6d179;
+  --color-tint: rgba(246, 209, 121, 0.13);
+  --color-ivory: #fff0c9;
+  --color-label: #e9cfa6;
+  --color-quiet: #c9a27c;
+  --color-fault: #ff9c6b;
+  --color-coral: #ff6f61;
+  --font-sans: 'RepVision Text', Georgia, serif;
+  --font-gotisch: 'RepVision Gotisch', 'RepVision Text', Georgia, serif;
 }
+
+/* Landscape screens of any size, where the dragon sits beside the headline instead of above it. */
+@custom-variant beside (@media (min-aspect-ratio: 5/4));
 
 @layer base {
   html {
     color-scheme: dark;
-    background: var(--color-obsidian);
+    background: var(--color-night);
     color: var(--color-label);
+    font-size: 112.5%; /* Grenze runs small */
+    line-height: 1.35;
   }
   body {
-    font-variant-numeric: tabular-nums;
+    min-height: 100dvh;
+    background: radial-gradient(130% 60rem at 50% 12rem, var(--color-wine), #2a0305 70%, var(--color-night)) no-repeat var(--color-night);
     -webkit-tap-highlight-color: transparent;
   }
   button,
@@ -37,16 +72,15 @@
     cursor: not-allowed;
   }
   :focus-visible {
-    outline: 2px solid var(--color-glow);
+    outline: 2px solid var(--color-ivory);
     outline-offset: 2px;
   }
 }
 
-@utility wide {
-  font-stretch: 118%;
-}
-@utility narrow {
-  font-stretch: 82%;
+@utility gotisch {
+  font-family: var(--font-gotisch);
+  font-weight: 600;
+  line-height: 0.9;
 }
 
 @utility btn {
@@ -55,38 +89,51 @@
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 4px;
-  padding: 0 1.1rem;
-  font-weight: 600;
-  transition: background-color 120ms;
+  padding: 0 1.4rem;
+  font-weight: 700;
+  transition: background-color 120ms, filter 120ms;
   &:disabled {
     opacity: 0.45;
   }
 }
+/* A gilded plaque with pointed ends. The clip hides outlines, so focus is drawn inside. */
 @utility btn-primary {
-  background: var(--color-ice);
-  color: var(--color-obsidian);
+  background: linear-gradient(var(--color-shine), var(--color-brass));
+  color: var(--color-night);
+  clip-path: polygon(0.8rem 0, calc(100% - 0.8rem) 0, 100% 50%, calc(100% - 0.8rem) 100%, 0.8rem 100%, 0 50%);
   &:hover:not(:disabled) {
-    background: var(--color-glow);
+    filter: brightness(1.1);
+  }
+  &:focus-visible,
+  :focus-visible + & {
+    outline: none;
+    box-shadow: inset 0 0 0 3px var(--color-lacquer);
   }
 }
 @utility btn-quiet {
-  border: 1px solid var(--color-line);
-  color: var(--color-white);
+  border: 1px solid var(--color-gold);
+  color: var(--color-glow);
   &:hover:not(:disabled) {
     background: var(--color-tint);
   }
 }
+/* Double gold rule, for the one thing to act on. */
+@utility plaque {
+  border: 2px solid var(--color-gold);
+  outline: 1px solid color-mix(in srgb, var(--color-gold) 45%, transparent);
+  outline-offset: 4px;
+  background: color-mix(in srgb, var(--color-night) 65%, transparent);
+}
 @utility field {
   min-height: 2.75rem;
   width: 100%;
-  border-radius: 4px;
-  border: 1px solid var(--color-line);
-  background: var(--color-obsidian);
+  border: 1px solid color-mix(in srgb, var(--color-gold) 55%, transparent);
+  background: var(--color-night);
   padding: 0 0.75rem;
-  color: var(--color-white);
-  font-weight: 500;
+  color: var(--color-ivory);
+  font-weight: 600;
   &::placeholder {
     color: var(--color-quiet);
+    font-weight: 400;
   }
 }

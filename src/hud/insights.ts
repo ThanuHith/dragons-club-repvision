@@ -63,3 +63,11 @@ export function setInsights({ reps, exercise, reliable }: Analysis): Insight[] {
   }
   return insights
 }
+
+/** "Lower slower: 0.9 s down" becomes a headline and its measurement. */
+export const splitCue = (cue: string): [string, string | null] => {
+  const at = cue.indexOf(': ')
+  if (at < 0) return [cue, null]
+  const rest = cue.slice(at + 2)
+  return [cue.slice(0, at), rest[0].toUpperCase() + rest.slice(1)]
+}

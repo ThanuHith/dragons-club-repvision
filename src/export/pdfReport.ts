@@ -1,7 +1,10 @@
 import type { jsPDF } from 'jspdf'
+import { drawDragon, poses, prepareDragon } from '../art/dragon'
 import type { Analysis } from '../hud/analyzer'
 import { EXERCISES } from '../hud/exerciseRules'
+import { font } from '../hud/hudRenderer'
 import type { Keyframe } from '../hud/keyframes'
+import { PALETTE } from '../hud/palette'
 import type { Calibration } from '../vision/calibration'
 
 export const DISCLAIMER =
@@ -21,16 +24,51 @@ const PAGE = { width: 210, height: 297, margin: 16 }
 const CONTENT = PAGE.width - PAGE.margin * 2
 const FOOTER_TOP = PAGE.height - 20
 
-// Print colours: the app's black and ice blue, darkened where needed to read on white paper.
-const INK = '#06090F'
-const MUTED = '#475569'
-const RULE = '#CBD5E1'
-const BLUE = '#0369A1'
-const ICE = '#38BDF8'
-const FAULT = '#B45309'
+// Print colours: the app's lacquer and gold, darkened where needed to read on white paper.
+const INK = '#2A0305'
+const MUTED = '#6B4A42'
+const RULE = '#DCC9A8'
+const LACQUER = '#8A1512'
+const GOLD = '#E7B24B'
+const FAULT = '#B4420F'
+const RING = { size: 50, x: 144, y: 29 }
+
+/** Draws lettering and the dragon as a picture, since a PDF cannot use the app's canvas. Null outside a browser. */
+async function artwork(width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void): Promise<string | null> {
+  if (typeof document === 'undefined') return null
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d', { alpha: false })
+  if (!ctx) return null
+  await document.fonts.load(font(20, 600, 'display'))
+  draw(ctx)
+  return canvas.toDataURL('image/jpeg', 0.92)
+}
+
+const drawBand = (ctx: CanvasRenderingContext2D) => {
+  const { width, height } = ctx.canvas
+  ctx.fillStyle = INK
+  ctx.fillRect(0, 0, width, height)
+  ctx.fillStyle = PALETTE.glow
+  ctx.font = font(height * 0.42, 600, 'display')
+  ctx.textBaseline = 'middle'
+  ctx.fillText('Dragon’s Club RepVision', (PAGE.margin / PAGE.width) * width, height * 0.54)
+}
+
+const drawRing = (score: number | null) => (ctx: CanvasRenderingContext2D) => {
+  const { width: size } = ctx.canvas
+  ctx.fillStyle = '#FFFFFF'
+  ctx.fillRect(0, 0, size, size)
+  drawDragon(ctx, prepareDragon(poses.ring(size, size)), { lit: (score ?? 0) / 100 })
+  ctx.fillStyle = LACQUER
+  ctx.textAlign = 'center'
+  ctx.font = font(size * (score === 100 ? 0.26 : 0.36), 600, 'display')
+  ctx.fillText(score === null ? '–' : String(score), size / 2, size * 0.645)
+}
 
 /** The built-in PDF font lacks curly apostrophes, en dashes and minus signs in its default encoding. */
-const plain = (value: string) => value.replaceAll('’', "'").replace(/[–−]/g, '-')
+const plain = (value: string) => value.replaceAll('’', "'").replace(/[–−]/g, '-').replace(/(\d) (s|cm)\b/g, '$1\u00A0$2')
 const seconds = (v: number) => `${v.toFixed(1)} s`
 
 export function scaleNote({ heightCm, calibration, videoHeight }: Pick<ReportInput, 'heightCm' | 'calibration' | 'videoHeight'>) {
@@ -55,10 +93,10 @@ export async function buildReport(input: ReportInput): Promise<jsPDF> {
     doc.setTextColor(color)
     doc.text(plain(value), x, top, { align })
   }
-  const paragraph = (value: string, size: number, color: string) => {
+  const paragraph = (value: string, size: number, color: string, width = CONTENT) => {
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(size)
-    const lines = doc.splitTextToSize(plain(value), CONTENT) as string[]
+    const lines = doc.splitTextToSize(plain(value), width) as string[]
     for (const line of lines) {
       text(line, PAGE.margin, y, size, color)
       y += size * 0.48
@@ -77,25 +115,30 @@ export async function buildReport(input: ReportInput): Promise<jsPDF> {
   // Header band
   doc.setFillColor(INK)
   doc.rect(0, 0, PAGE.width, 26, 'F')
-  doc.setFillColor(ICE)
+  doc.setFillColor(GOLD)
   doc.rect(0, 26, PAGE.width, 0.9, 'F')
-  text("DRAGON'S CLUB REPVISION", PAGE.margin, 16, 15, '#F8FAFC', true)
-  text(createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' }), PAGE.width - PAGE.margin, 16, 10, '#CBD5E1', false, 'right')
+  const band = await artwork(2100, 260, drawBand)
+  if (band) doc.addImage(band, 'JPEG', 0, 0, PAGE.width, 26)
+  else text("DRAGON'S CLUB REPVISION", PAGE.margin, 16, 15, GOLD, true)
+  text(createdAt.toLocaleDateString(undefined, { dateStyle: 'medium' }), PAGE.width - PAGE.margin, 16, 10, '#E9CFA6', false, 'right')
 
   // Summary
   y = 42
   text(rules.name, PAGE.margin, y, 22, INK, true)
-  text(analysis.averageScore === null ? 'Not scored' : `${analysis.averageScore}/100`, PAGE.width - PAGE.margin, y, 22, BLUE, true, 'right')
+  const ring = await artwork(700, 700, drawRing(analysis.averageScore))
+  if (ring) doc.addImage(ring, 'JPEG', RING.x, RING.y, RING.size, RING.size)
+  const beside = ring ? RING.x - PAGE.margin - 6 : CONTENT
+  y += 9
+  text(analysis.averageScore === null ? 'Not scored' : `Average score ${analysis.averageScore}/100`, PAGE.margin, y, 14, LACQUER, true)
   y += 7
   text(`${analysis.reps.length} ${analysis.reps.length === 1 ? 'rep' : 'reps'} counted`, PAGE.margin, y, 11, MUTED)
-  text('Average score', PAGE.width - PAGE.margin, y, 11, MUTED, false, 'right')
   y += 8
-  paragraph(scaleNote(input), 10, MUTED)
+  paragraph(scaleNote(input), 10, MUTED, beside)
   for (const warning of analysis.warnings) {
     y += 1
-    paragraph(warning, 10, FAULT)
+    paragraph(warning, 10, FAULT, beside)
   }
-  y += 6
+  y = Math.max(y + 6, ring ? RING.y + RING.size + 9 : 0)
 
   // Rep table
   const showTravel = analysis.reps.some((r) => r.metrics.travelCm !== null)
