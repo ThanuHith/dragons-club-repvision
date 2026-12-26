@@ -3,7 +3,7 @@
 Upload a gym video and get every rep scored, with what to fix. Works for 18 common exercises.
 Everything runs in the browser: no login, no server, and the video never leaves your device.
 
-**Try it: https://dragons-club-repvision.niteoadigamedev.workers.dev/**
+**Try it: https://dragonsclub.pages.dev/**
 
 ![The home page, with the club dragon and a Choose video button](docs/screenshots/home.png)
 
@@ -92,7 +92,7 @@ fast lowering, deliberate cheating), press **Copy angle log** on each, and adjus
 
 ## Publishing
 
-Every push to `main` is built and published by Cloudflare (`npm run build`, then `npx wrangler deploy`, using `wrangler.jsonc`).
+Every push to `main` is built by Cloudflare (`npm run build`, output folder `dist`) and published at https://dragonsclub.pages.dev. The same push also updates the older workers.dev address through `wrangler.jsonc`.
 
 ## Credits
 
